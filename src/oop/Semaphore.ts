@@ -99,6 +99,8 @@ export class Semaphore {
         if (index >= 0) {
           this.queue.splice(index, 1)
           request.reject(signal.reason)
+          // The aborted request may have been blocking smaller ones.
+          this.drain()
         }
       }
       signal.addEventListener('abort', abort)
@@ -134,8 +136,13 @@ export class Semaphore {
   protected release(permit: SemaphorePermit): void {
     // @ts-expect-error: Allow mutation
     this.capacity += permit.weight
+    this.drain()
+  }
 
-    // Fulfill queued requests while the available capacity allows it.
+  /**
+   * Fulfill queued requests while the available capacity allows it.
+   */
+  private drain(): void {
     let nextPermit = this.queue[0]
     while (nextPermit && this.capacity >= nextPermit.weight) {
       // Update the capacity immediately to avoid race conditions.

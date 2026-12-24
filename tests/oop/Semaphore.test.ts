@@ -265,3 +265,29 @@ test('removes the abort listener after a queued acquisition succeeds', async () 
   expect(semaphore.capacity).toBe(0)
   permit.release()
 })
+
+test('aborting the next queued request unblocks smaller requests behind it', async () => {
+  const semaphore = new Semaphore(3)
+  await semaphore.acquire({ weight: 2 })
+  const controller = new AbortController()
+  const large = semaphore.acquire({ weight: 3, signal: controller.signal })
+  const held = await semaphore.acquire()
+  const acquired: number[] = []
+  for (const weight of [1, 2]) {
+    semaphore.acquire({ weight }).then(permit => acquired.push(permit.weight))
+  }
+
+  // One unit is free, but the first request in the queue needs three.
+  held.release()
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(acquired).toEqual([])
+  expect(semaphore.capacity).toBe(1)
+  expect(semaphore.queueLength).toBe(3)
+
+  controller.abort('cancelled')
+  await expect(large).rejects.toBe('cancelled')
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(acquired).toEqual([1])
+  expect(semaphore.capacity).toBe(0)
+  expect(semaphore.queueLength).toBe(1)
+})
