@@ -22,6 +22,12 @@ describe('toInt', () => {
   test('convert 1.23 to 1', () => {
     expect(_.toInt(1.23)).toBe(1)
   })
+  test('truncate numbers that are written with an exponent', () => {
+    expect(_.toInt(5e-7)).toBe(0)
+    expect(_.toInt(-5e-7)).toBe(0)
+    expect(_.toInt(1.5e21)).toBe(1.5e21)
+    expect(_.toInt(-1.5e21)).toBe(-1.5e21)
+  })
   test('convert infinite values to default', () => {
     expect(_.toInt(Number.POSITIVE_INFINITY, 1)).toBe(1)
     expect(_.toInt(Number.NEGATIVE_INFINITY, 1)).toBe(1)

@@ -25,8 +25,14 @@ export function toInt<T>(
   value: any,
   defaultValue?: T,
 ): number | Exclude<T, undefined> {
-  // Symbols throw on string coercion, which parseInt does.
-  const parsedValue = isSymbol(value) ? Number.NaN : Number.parseInt(value)
+  // Avoid parseInt for numbers, since it would read 5e-7 as 5. Adding 0
+  // turns -0 into 0.
+  const parsedValue = Number.isFinite(value)
+    ? Math.trunc(value) + 0
+    : // Symbols throw on string coercion, which parseInt does.
+      isSymbol(value)
+      ? Number.NaN
+      : Number.parseInt(value)
   return Number.isNaN(parsedValue)
     ? defaultValue !== undefined
       ? (defaultValue as Exclude<T, undefined>)
